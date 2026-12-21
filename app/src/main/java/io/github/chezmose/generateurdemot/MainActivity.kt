@@ -8,12 +8,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.chezmose.generateurdemot.data.FilterSettings
+import io.github.chezmose.generateurdemot.speech.Beeper
 import io.github.chezmose.generateurdemot.speech.Speaker
 import io.github.chezmose.generateurdemot.ui.WordApp
 import io.github.chezmose.generateurdemot.ui.WordTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var speaker: Speaker
+    private lateinit var beeper: Beeper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,10 +27,11 @@ class MainActivity : ComponentActivity() {
         // Les touches de volume règlent le volume de la voix, même quand elle ne parle pas.
         volumeControlStream = AudioManager.STREAM_MUSIC
         speaker = Speaker(this)
+        beeper = Beeper()
         val settings = FilterSettings(this)
         setContent {
             WordTheme {
-                WordApp(settings = settings, speaker = speaker)
+                WordApp(settings = settings, speaker = speaker, beeper = beeper)
             }
         }
     }
@@ -46,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         speaker.shutdown()
+        beeper.release()
         super.onDestroy()
     }
 }

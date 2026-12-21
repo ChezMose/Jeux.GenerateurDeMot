@@ -9,9 +9,10 @@ App Android perso : tire un mot français au hasard et le lit à voix haute, pou
 ## Comportement
 
 - Écran principal : barre du haut avec **Options** et **Partager**, le mot tiré au centre (sa nature et sa catégorie en dessous), et en bas **Réécouter** et **Nouveau mot**. Toucher le mot le relit.
+- Option **Délai** (désactivée par défaut, `FilterSettings.countdown`) : compte à rebours 3, 2, 1 avec un bip grave par seconde ([Beeper.kt](app/src/main/java/io/github/chezmose/generateurdemot/speech/Beeper.kt), son généré en PCM, pas de fichier), puis lecture du mot. Le mot reste caché pendant le compte à rebours. Un nouveau tirage, ou le passage à un autre écran, annule le compte à rebours en cours (`cancelCountdown` dans `WordApp`, qui remet aussi l'affichage à zéro).
 - Tirage sans répétition ([WordPicker.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/WordPicker.kt)) : chaque mot sort une fois avant qu'un mot ne revienne. Changer d'options repart d'une pioche neuve.
-- Écran Options ([OptionsScreen.kt](app/src/main/java/io/github/chezmose/generateurdemot/ui/OptionsScreen.kt)) : afficher ou cacher le mot, âge maximum, fréquences, types, mots concrets seulement, écarter les mots grossiers, catégories. Appliqué et mémorisé tout de suite (`FilterSettings`).
-- Options par défaut ([WordFilter.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/WordFilter.kt)) : très courant + courant, 12 ans et moins, toutes les catégories sauf « Familier et grossier », mots grossiers écartés. Les catégories sont mémorisées en négatif (celles qu'on exclut) : une nouvelle catégorie du dictionnaire est incluse d'office. Les noms des constantes des enums `Frequency` et `WordType` sont mémorisés : ne pas les renommer.
+- Écran Options ([OptionsScreen.kt](app/src/main/java/io/github/chezmose/generateurdemot/ui/OptionsScreen.kt)) : afficher ou cacher le mot, délai, âge maximum, fréquences, types, mots concrets seulement, écarter les mots grossiers, autoriser les homophones, catégories. Appliqué et mémorisé tout de suite (`FilterSettings`).
+- Options par défaut ([WordFilter.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/WordFilter.kt)) : très courant + courant, 12 ans et moins, toutes les catégories sauf « Familier et grossier », mots grossiers écartés, homophones écartés (`allowHomophones = false`). Les catégories sont mémorisées en négatif (celles qu'on exclut) : une nouvelle catégorie du dictionnaire est incluse d'office. Les noms des constantes des enums `Frequency` et `WordType` sont mémorisés : ne pas les renommer.
 - Écran Partager : QR code (zxing, dessiné hors ligne) vers la page du dépôt, dont le README explique l'installation. Même écran que Buzzer.
 - Pas d'accès Internet. Aucune autorisation.
 
@@ -23,7 +24,7 @@ App Android perso : tire un mot français au hasard et le lit à voix haute, pou
 
 ## Liste de mots
 
-- Source : `mots.md` de [ChezMose/Jeux.Dictionnaire](https://github.com/ChezMose/Jeux.Dictionnaire), tableau Markdown (Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation).
+- Source : `mots.md` de [ChezMose/Jeux.Dictionnaire](https://github.com/ChezMose/Jeux.Dictionnaire), tableau Markdown (Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation | Homophones). La colonne Homophones est lue si elle existe (« oui »/« non »), sinon le mot compte comme sans homophone.
 - Elle n'est **pas versionnée ici** : GitHub Actions la télécharge dans `app/src/main/assets/mots.md` avant chaque compilation. Pour embarquer une liste mise à jour, relancer le workflow (`workflow_dispatch`).
 - Lecture : [Dictionary.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/Dictionary.kt), testée sur un extrait et sur la vraie liste (`DictionaryTest.realDictionaryIsReadable`). Les lignes illisibles sont ignorées sans planter.
 

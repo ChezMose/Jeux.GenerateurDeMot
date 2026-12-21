@@ -4,7 +4,8 @@ package io.github.chezmose.generateurdemot.data
  * Lecture du tableau Markdown `mots.md` de ChezMose/Jeux.Dictionnaire, copié dans les assets de l'app
  * au moment de la compilation.
  *
- * Colonnes attendues, dans cet ordre : Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation.
+ * Colonnes attendues, dans cet ordre : Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation | Homophones.
+ * La colonne Homophones est facultative (absente des anciennes versions du dictionnaire : « non »).
  * Les lignes illisibles (en-tête, séparateur, valeur inconnue) sont ignorées : une évolution du dictionnaire
  * ne doit pas empêcher l'app de démarrer.
  */
@@ -30,7 +31,8 @@ object Dictionary {
         }
         val frequency = Frequency.fromLabel(cells[5]) ?: return null
         val tags = cells.getOrNull(6).orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        return Word(text, type, age, category, concrete, frequency, tags)
+        val hasHomophones = cells.getOrNull(7)?.lowercase() == "oui"
+        return Word(text, type, age, category, concrete, frequency, tags, hasHomophones)
     }
 
     /** Catégories présentes, dans l'ordre alphabétique (la catégorie grossière en dernier). */

@@ -47,14 +47,16 @@ Si l'app affiche « La voix française n'est pas installée », touche **Install
 
 ## Les options
 
-Touche **Options** en haut de l'écran. Par défaut : mots courants et très courants, adaptés aux 12 ans et moins, toutes les catégories sauf « Familier et grossier ».
+Touche **Options** en haut de l'écran. Par défaut : mots courants et très courants, adaptés aux 12 ans et moins, toutes les catégories sauf « Familier et grossier », sans homophones.
 
 - **Afficher le mot à l'écran** : désactive-le pour seulement entendre le mot.
+- **Délai** : trois bips graves avant la lecture du mot, pour que celui qui appuie ait le temps de prendre son stylo dans les jeux de rapidité. Désactivé par défaut.
 - **Âge maximum** : de 4 ans à 14+ (adultes).
 - **Fréquence** : très courant, courant, moins courant, rare.
 - **Types de mots** : noms, adjectifs, verbes, homographes (mots à double nature, comme *boucher*).
 - **Seulement des mots concrets** : des choses faciles à dessiner ou à mimer.
 - **Écarter les mots grossiers** : retire les mots vulgaires, insultes et jurons de toutes les catégories.
+- **Autoriser les homophones** : garde les mots qui se prononcent comme un autre (*chant* / *champ*, *verre* / *vert*), ambigus quand on les entend. Désactivé par défaut.
 - **Catégories** : coche celles que tu veux.
 
 Un mot ne revient pas tant que tous les autres n'ont pas été tirés. Tes options sont mémorisées.

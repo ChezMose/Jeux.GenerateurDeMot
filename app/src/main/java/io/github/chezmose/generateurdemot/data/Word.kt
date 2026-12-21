@@ -43,4 +43,6 @@ data class Word(
     val frequency: Frequency,
     /** Étiquettes de la colonne « Curation » : « plusieurs sens », « vulgaire », « sensible »… */
     val tags: List<String> = emptyList(),
+    /** Se prononce comme un autre mot (chant / champ) : ambigu quand on l'entend sans le voir. */
+    val hasHomophones: Boolean = false,
 )

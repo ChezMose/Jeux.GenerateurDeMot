@@ -46,12 +46,14 @@ import io.github.chezmose.generateurdemot.speech.Speaker
 
 /**
  * Écran principal : le mot tiré, lu à voix haute, et le bouton « Nouveau mot ».
- * Toucher le mot (ou « Réécouter ») le relit.
+ * Toucher le mot (ou « Réécouter ») le relit. Avec l'option Délai, un compte à rebours (3, 2, 1) précède
+ * la lecture et le mot reste caché jusque-là.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     word: Word?,
+    countdown: Int?,
     showWord: Boolean,
     loading: Boolean,
     dictionaryMissing: Boolean,
@@ -101,6 +103,7 @@ fun MainScreen(
                     loading -> CircularProgressIndicator()
                     dictionaryMissing -> Message("La liste de mots est absente de cette version de l'app.")
                     poolSize == 0 -> Message("Aucun mot ne correspond aux options.\nÉlargis-les dans « Options ».")
+                    countdown != null -> Countdown(countdown)
                     word == null -> Message("Touche « Nouveau mot » pour tirer un mot au hasard.")
                     else -> WordCard(word, showWord, onRepeat)
                 }
@@ -113,7 +116,7 @@ fun MainScreen(
             ) {
                 OutlinedButton(
                     onClick = onRepeat,
-                    enabled = word != null && speakerState == Speaker.State.READY,
+                    enabled = word != null && countdown == null && speakerState == Speaker.State.READY,
                     modifier = Modifier.height(72.dp),
                 ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
@@ -148,6 +151,18 @@ private fun Message(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
+}
+
+@Composable
+private fun Countdown(value: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$value", fontSize = 120.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Text(
+            "Prépare-toi…",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /** Taille du mot selon sa longueur, pour qu'un mot composé tienne sur l'écran. */
@@ -227,6 +242,7 @@ private fun MainScreenPreview() {
     WordTheme {
         MainScreen(
             word = Word("arc-en-ciel", WordType.NOM, 4, "Nature et paysages", true, Frequency.COURANT),
+            countdown = null,
             showWord = true,
             loading = false,
             dictionaryMissing = false,

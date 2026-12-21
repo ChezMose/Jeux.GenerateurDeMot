@@ -51,6 +51,8 @@ fun OptionsScreen(
     onFilterChange: (WordFilter) -> Unit,
     showWord: Boolean,
     onShowWordChange: (Boolean) -> Unit,
+    countdownEnabled: Boolean,
+    onCountdownChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val count = remember(words, filter) { filter.select(words).size }
@@ -89,13 +91,21 @@ fun OptionsScreen(
                 )
             }
 
-            item { Section("Affichage") }
+            item { Section("Affichage et lecture") }
             item {
                 SwitchRow(
                     title = "Afficher le mot à l'écran",
                     subtitle = "Désactivé, le mot est seulement lu à voix haute.",
                     checked = showWord,
                     onCheckedChange = onShowWordChange,
+                )
+            }
+            item {
+                SwitchRow(
+                    title = "Délai",
+                    subtitle = "Trois bips avant la lecture du mot : celui qui appuie a le temps de prendre son stylo.",
+                    checked = countdownEnabled,
+                    onCheckedChange = onCountdownChange,
                 )
             }
 
@@ -153,6 +163,14 @@ fun OptionsScreen(
                     subtitle = "Dans toutes les catégories : mots vulgaires, insultes et jurons.",
                     checked = filter.excludeCoarse,
                     onCheckedChange = { onFilterChange(filter.copy(excludeCoarse = it)) },
+                )
+            }
+            item {
+                SwitchRow(
+                    title = "Autoriser les homophones",
+                    subtitle = "Des mots qui se prononcent comme un autre (chant / champ, verre / vert) : ambigus à l'oral.",
+                    checked = filter.allowHomophones,
+                    onCheckedChange = { onFilterChange(filter.copy(allowHomophones = it)) },
                 )
             }
 
@@ -232,6 +250,8 @@ private fun OptionsScreenPreview() {
             onFilterChange = {},
             showWord = true,
             onShowWordChange = {},
+            countdownEnabled = false,
+            onCountdownChange = {},
             onBack = {},
         )
     }

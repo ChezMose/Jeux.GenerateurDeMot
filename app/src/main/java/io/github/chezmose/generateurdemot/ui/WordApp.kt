@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -21,9 +22,13 @@ import io.github.chezmose.generateurdemot.data.Dictionary
 import io.github.chezmose.generateurdemot.data.FilterSettings
 import io.github.chezmose.generateurdemot.data.Word
 import io.github.chezmose.generateurdemot.data.WordPicker
+import io.github.chezmose.generateurdemot.speech.Beeper
 import io.github.chezmose.generateurdemot.speech.Speaker
 import io.github.chezmose.generateurdemot.ui.share.ShareScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -41,6 +46,8 @@ fun WordTheme(content: @Composable () -> Unit) {
 }
 
 private enum class Screen { MAIN, OPTIONS, SHARE }
+
+private const val COUNTDOWN_FROM = 3
 
 /** Liste de mots copiée dans les assets à la compilation. Vide si elle manque (compilation locale). */
 private fun loadWords(context: Context): List<Word> = try {
@@ -66,12 +73,17 @@ private fun openVoiceSettings(context: Context) {
 }
 
 @Composable
-fun WordApp(settings: FilterSettings, speaker: Speaker) {
+fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
     var filter by remember { mutableStateOf(settings.filter) }
     var showWord by remember { mutableStateOf(settings.showWord) }
+    var countdownEnabled by remember { mutableStateOf(settings.countdown) }
     var current by remember { mutableStateOf<Word?>(null) }
+    // Compte à rebours en cours (3, 2, 1), null sinon. Le mot reste caché tant qu'il n'est pas lu.
+    var countdown by remember { mutableStateOf<Int?>(null) }
+    var countdownJob by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
     val picker = remember { WordPicker() }
     val speakerState by speaker.state.collectAsState()
 
@@ -79,6 +91,35 @@ fun WordApp(settings: FilterSettings, speaker: Speaker) {
         value = withContext(Dispatchers.IO) { loadWords(context) }
     }
     val pool = remember(words, filter) { filter.select(words.orEmpty()) }
+
+    fun cancelCountdown() {
+        // Remis à zéro ici, et non dans la coroutine annulée : elle se termine plus tard et effacerait
+        // le compte à rebours suivant.
+        countdownJob?.cancel()
+        countdownJob = null
+        countdown = null
+    }
+
+    fun drawWord() {
+        val word = picker.next(pool) ?: return
+        cancelCountdown()
+        speaker.stop()
+        current = word
+        if (!countdownEnabled) {
+            speaker.speak(word.text)
+            return
+        }
+        // Trois bips à une seconde d'intervalle, puis le mot : celui qui a appuyé a le temps de prendre son stylo.
+        countdownJob = scope.launch {
+            for (n in COUNTDOWN_FROM downTo 1) {
+                countdown = n
+                beeper.beep()
+                delay(1_000)
+            }
+            countdown = null
+            speaker.speak(word.text)
+        }
+    }
 
     when (screen) {
         Screen.SHARE -> {
@@ -99,26 +140,33 @@ fun WordApp(settings: FilterSettings, speaker: Speaker) {
                     showWord = it
                     settings.showWord = it
                 },
+                countdownEnabled = countdownEnabled,
+                onCountdownChange = {
+                    countdownEnabled = it
+                    settings.countdown = it
+                },
                 onBack = { screen = Screen.MAIN },
             )
         }
         Screen.MAIN -> MainScreen(
             word = current,
+            countdown = countdown,
             showWord = showWord,
             loading = words == null,
             dictionaryMissing = words?.isEmpty() == true,
             poolSize = pool.size,
             speakerState = speakerState,
-            onNext = {
-                picker.next(pool)?.let {
-                    current = it
-                    speaker.speak(it.text)
-                }
-            },
+            onNext = { drawWord() },
             onRepeat = { current?.let { speaker.speak(it.text) } },
             onInstallVoice = { openVoiceSettings(context) },
-            onOptions = { screen = Screen.OPTIONS },
-            onShare = { screen = Screen.SHARE },
+            onOptions = {
+                cancelCountdown()
+                screen = Screen.OPTIONS
+            },
+            onShare = {
+                cancelCountdown()
+                screen = Screen.SHARE
+            },
         )
     }
 }

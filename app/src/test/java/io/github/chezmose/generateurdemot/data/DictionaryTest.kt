@@ -1,6 +1,7 @@
 package io.github.chezmose.generateurdemot.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -14,17 +15,18 @@ class DictionaryTest {
 
         3 mots français.
 
-        | Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation |
-        |---|---|---|---|---|---|---|
-        | arc-en-ciel | nom | 4 | Nature et paysages | oui | courant |  |
-        | boucher | homographe | 6 | Métiers | oui | courant | plusieurs sens |
-        | merde | nom | 14+ | Familier et grossier | non | courant | vulgaire |
+        | Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation | Homophones |
+        |---|---|---|---|---|---|---|---|
+        | arc-en-ciel | nom | 4 | Nature et paysages | oui | courant |  | non |
+        | boucher | homographe | 6 | Métiers | oui | courant | plusieurs sens | non |
+        | merde | nom | 14+ | Familier et grossier | non | courant | vulgaire | non |
+        | champ | nom | 4 | Nature et paysages | oui | courant |  | oui |
     """.trimIndent()
 
     @Test
     fun parsesEveryWordLine() {
         val words = Dictionary.parse(sample)
-        assertEquals(listOf("arc-en-ciel", "boucher", "merde"), words.map { it.text })
+        assertEquals(listOf("arc-en-ciel", "boucher", "merde", "champ"), words.map { it.text })
     }
 
     @Test
@@ -36,6 +38,20 @@ class DictionaryTest {
         assertTrue(word.concrete)
         assertEquals(Frequency.COURANT, word.frequency)
         assertEquals(listOf("plusieurs sens"), word.tags)
+    }
+
+    @Test
+    fun readsHomophonesColumn() {
+        val words = Dictionary.parse(sample)
+        assertTrue(words.single { it.text == "champ" }.hasHomophones)
+        assertFalse(words.single { it.text == "boucher" }.hasHomophones)
+    }
+
+    @Test
+    fun oldFormatWithoutHomophonesColumnStillParses() {
+        val word = Dictionary.parseLine("| chat | nom | 4 | Animaux | oui | très courant |  |")
+        assertEquals("chat", word?.text)
+        assertFalse(word!!.hasHomophones)
     }
 
     @Test
@@ -68,5 +84,6 @@ class DictionaryTest {
         assertTrue(words.size > 2000)
         assertTrue(Dictionary.CATEGORY_COARSE in Dictionary.categories(words))
         assertTrue("Les options par défaut doivent laisser des mots", WordFilter().select(words).size > 1000)
+        assertTrue("La colonne Homophones doit être lue", words.any { it.hasHomophones })
     }
 }

@@ -2,7 +2,7 @@ package io.github.chezmose.generateurdemot.data
 
 /**
  * Options de tirage. Valeurs par défaut : mots courants et très courants, 12 ans et moins,
- * toutes les catégories sauf « Familier et grossier ».
+ * toutes les catégories sauf « Familier et grossier », sans les mots qui ont des homophones.
  *
  * Les catégories sont mémorisées en négatif (celles qu'on exclut) : une catégorie ajoutée plus tard
  * au dictionnaire est donc incluse d'office.
@@ -16,6 +16,8 @@ data class WordFilter(
     val concreteOnly: Boolean = false,
     /** Écarte aussi, dans toutes les catégories, les mots étiquetés vulgaire, insulte ou juron. */
     val excludeCoarse: Boolean = true,
+    /** Garde les mots qui se prononcent comme un autre (chant / champ). Désactivé par défaut. */
+    val allowHomophones: Boolean = false,
 ) {
     fun accepts(word: Word): Boolean =
         word.minAge <= maxAge &&
@@ -23,7 +25,8 @@ data class WordFilter(
             word.type in types &&
             word.category !in excludedCategories &&
             (!concreteOnly || word.concrete) &&
-            (!excludeCoarse || word.tags.none(::isCoarseTag))
+            (!excludeCoarse || word.tags.none(::isCoarseTag)) &&
+            (allowHomophones || !word.hasHomophones)
 
     fun select(words: List<Word>): List<Word> = words.filter(::accepts)
 
