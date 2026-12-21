@@ -1,0 +1,52 @@
+package io.github.chezmose.generateurdemot.data
+
+import android.content.Context
+import androidx.core.content.edit
+
+/** Options de tirage, mémorisées sur le téléphone d'une partie à l'autre. */
+class FilterSettings(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var filter: WordFilter
+        get() {
+            val default = WordFilter()
+            if (!prefs.contains(KEY_MAX_AGE)) return default
+            return WordFilter(
+                maxAge = prefs.getInt(KEY_MAX_AGE, default.maxAge),
+                frequencies = prefs.getStringSet(KEY_FREQUENCIES, null)
+                    ?.mapNotNull { name -> Frequency.entries.firstOrNull { it.name == name } }?.toSet()
+                    ?: default.frequencies,
+                types = prefs.getStringSet(KEY_TYPES, null)
+                    ?.mapNotNull { name -> WordType.entries.firstOrNull { it.name == name } }?.toSet()
+                    ?: default.types,
+                excludedCategories = prefs.getStringSet(KEY_EXCLUDED_CATEGORIES, null)?.toSet()
+                    ?: default.excludedCategories,
+                concreteOnly = prefs.getBoolean(KEY_CONCRETE_ONLY, default.concreteOnly),
+                excludeCoarse = prefs.getBoolean(KEY_EXCLUDE_COARSE, default.excludeCoarse),
+            )
+        }
+        set(value) = prefs.edit {
+            putInt(KEY_MAX_AGE, value.maxAge)
+            // Les noms des constantes des enums sont mémorisés : ne pas les renommer.
+            putStringSet(KEY_FREQUENCIES, value.frequencies.map { it.name }.toSet())
+            putStringSet(KEY_TYPES, value.types.map { it.name }.toSet())
+            putStringSet(KEY_EXCLUDED_CATEGORIES, value.excludedCategories)
+            putBoolean(KEY_CONCRETE_ONLY, value.concreteOnly)
+            putBoolean(KEY_EXCLUDE_COARSE, value.excludeCoarse)
+        }
+
+    /** Afficher le mot à l'écran, ou seulement l'entendre. */
+    var showWord: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_WORD, true)
+        set(value) = prefs.edit { putBoolean(KEY_SHOW_WORD, value) }
+
+    private companion object {
+        const val KEY_MAX_AGE = "max_age"
+        const val KEY_FREQUENCIES = "frequencies"
+        const val KEY_TYPES = "types"
+        const val KEY_EXCLUDED_CATEGORIES = "excluded_categories"
+        const val KEY_CONCRETE_ONLY = "concrete_only"
+        const val KEY_EXCLUDE_COARSE = "exclude_coarse"
+        const val KEY_SHOW_WORD = "show_word"
+    }
+}

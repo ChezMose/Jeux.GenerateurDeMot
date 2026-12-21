@@ -1,0 +1,242 @@
+package io.github.chezmose.generateurdemot.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.chezmose.generateurdemot.data.Frequency
+import io.github.chezmose.generateurdemot.data.Word
+import io.github.chezmose.generateurdemot.data.WordType
+import io.github.chezmose.generateurdemot.speech.Speaker
+
+/**
+ * Écran principal : le mot tiré, lu à voix haute, et le bouton « Nouveau mot ».
+ * Toucher le mot (ou « Réécouter ») le relit.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(
+    word: Word?,
+    showWord: Boolean,
+    loading: Boolean,
+    dictionaryMissing: Boolean,
+    poolSize: Int,
+    speakerState: Speaker.State,
+    onNext: () -> Unit,
+    onRepeat: () -> Unit,
+    onInstallVoice: () -> Unit,
+    onOptions: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Générateur de mot") },
+                actions = {
+                    TextButton(onClick = onOptions) {
+                        Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Options")
+                    }
+                    TextButton(onClick = onShare) {
+                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Partager")
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            VoiceWarning(speakerState, onInstallVoice)
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    loading -> CircularProgressIndicator()
+                    dictionaryMissing -> Message("La liste de mots est absente de cette version de l'app.")
+                    poolSize == 0 -> Message("Aucun mot ne correspond aux options.\nÉlargis-les dans « Options ».")
+                    word == null -> Message("Touche « Nouveau mot » pour tirer un mot au hasard.")
+                    else -> WordCard(word, showWord, onRepeat)
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = onRepeat,
+                    enabled = word != null && speakerState == Speaker.State.READY,
+                    modifier = Modifier.height(72.dp),
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Réécouter")
+                }
+                Button(
+                    onClick = onNext,
+                    enabled = poolSize > 0,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(72.dp),
+                ) {
+                    Text("Nouveau mot", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (loading) " " else "$poolSize mots possibles avec ces options",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Message(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** Taille du mot selon sa longueur, pour qu'un mot composé tienne sur l'écran. */
+private fun wordFontSize(text: String) = when {
+    text.length <= 10 -> 56.sp
+    text.length <= 16 -> 44.sp
+    text.length <= 24 -> 34.sp
+    else -> 28.sp
+}
+
+@Composable
+private fun WordCard(word: Word, showWord: Boolean, onRepeat: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = "Réécouter", onClick = onRepeat)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (showWord) {
+            Text(
+                word.text,
+                fontSize = wordFontSize(word.text),
+                lineHeight = wordFontSize(word.text) * 1.1f,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "${word.type.label} · ${word.category}",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            Text("• • •", fontSize = 56.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Mot caché : touche pour le réécouter",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Prévient quand la voix ne peut pas parler, et propose d'installer la voix française. */
+@Composable
+private fun VoiceWarning(state: Speaker.State, onInstallVoice: () -> Unit) {
+    val text = when (state) {
+        Speaker.State.MISSING_FRENCH -> "La voix française n'est pas installée sur ce téléphone."
+        Speaker.State.UNAVAILABLE -> "Aucune synthèse vocale n'est disponible sur ce téléphone : les mots s'affichent sans être lus."
+        else -> return
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                Spacer(Modifier.width(8.dp))
+                Text(text, color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+            if (state == Speaker.State.MISSING_FRENCH) {
+                TextButton(onClick = onInstallVoice, modifier = Modifier.align(Alignment.End)) {
+                    Text("Installer la voix")
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun MainScreenPreview() {
+    WordTheme {
+        MainScreen(
+            word = Word("arc-en-ciel", WordType.NOM, 4, "Nature et paysages", true, Frequency.COURANT),
+            showWord = true,
+            loading = false,
+            dictionaryMissing = false,
+            poolSize = 3120,
+            speakerState = Speaker.State.READY,
+            onNext = {},
+            onRepeat = {},
+            onInstallVoice = {},
+            onOptions = {},
+            onShare = {},
+        )
+    }
+}

@@ -1,0 +1,76 @@
+# Générateur de mot
+
+Une app Android gratuite : elle tire un mot français au hasard et le lit à voix haute. Idéal pour les jeux où il faut faire deviner, mimer ou dessiner un mot.
+
+Choisis l'âge des joueurs, la fréquence des mots et les catégories (animaux, métiers, émotions, justice…). Tu peux aussi cacher le mot à l'écran pour seulement l'entendre. Pas de compte, pas de publicité, pas de connexion Internet.
+
+Les mots viennent de [Jeux.Dictionnaire](https://github.com/ChezMose/Jeux.Dictionnaire), une liste de plus de 5000 mots qualifiés par âge, type, catégorie et fréquence.
+
+---
+
+## Télécharger et installer
+
+> **Note :** l'app n'est pas sur le Play Store. Tu l'installes directement à partir d'un fichier : c'est ce qu'on appelle le *sideloading*. Ça prend 2 minutes.
+
+### Étape 1 : télécharger l'APK
+
+Télécharge [GenerateurDeMot.apk](https://github.com/ChezMose/Jeux.GenerateurDeMot/releases/download/dev/GenerateurDeMot.apk) sur ton téléphone Android.
+
+### Étape 2 : autoriser l'installation d'applications inconnues
+
+Par défaut, Android bloque les installations en dehors du Play Store. Il faut lever cette restriction une fois :
+
+1. Ouvre les **Paramètres**.
+2. Va dans **Applications** → **Accès spécial** → **Installer des applis inconnues**.
+3. Choisis ton navigateur (Chrome, Firefox…) ou ton gestionnaire de fichiers.
+4. Active **Autoriser cette source**.
+
+Le chemin exact varie selon la version d'Android et le fabricant, mais il est toujours quelque part dans Paramètres → Applications.
+
+### Étape 3 : installer l'APK
+
+Ouvre le fichier `.apk` téléchargé (dans les notifications ou le dossier Téléchargements) et appuie sur **Installer**. Si Play Protect affiche un avertissement, appuie sur **Installer quand même**.
+
+### Étape 4 : jouer
+
+Retrouve l'app dans la liste de tes applications et touche **Nouveau mot**. Monte le volume avec les touches de volume du téléphone. Touche le mot, ou **Réécouter**, pour l'entendre à nouveau.
+
+---
+
+## La voix
+
+L'app utilise la synthèse vocale du téléphone (en général « Services vocaux Google »), qui lit le mot directement sur le téléphone, sans Internet.
+
+Si l'app affiche « La voix française n'est pas installée », touche **Installer la voix** et télécharge la voix française. Tu peux aussi aller dans Paramètres → Accessibilité → Synthèse vocale.
+
+---
+
+## Les options
+
+Touche **Options** en haut de l'écran. Par défaut : mots courants et très courants, adaptés aux 12 ans et moins, toutes les catégories sauf « Familier et grossier ».
+
+- **Afficher le mot à l'écran** : désactive-le pour seulement entendre le mot.
+- **Âge maximum** : de 4 ans à 14+ (adultes).
+- **Fréquence** : très courant, courant, moins courant, rare.
+- **Types de mots** : noms, adjectifs, verbes, homographes (mots à double nature, comme *boucher*).
+- **Seulement des mots concrets** : des choses faciles à dessiner ou à mimer.
+- **Écarter les mots grossiers** : retire les mots vulgaires, insultes et jurons de toutes les catégories.
+- **Catégories** : coche celles que tu veux.
+
+Un mot ne revient pas tant que tous les autres n'ont pas été tirés. Tes options sont mémorisées.
+
+---
+
+## Partager l'app
+
+Dans l'app, touche **Partager** en haut de l'écran : un QR code s'affiche. Ton ami le scanne avec l'appareil photo de son téléphone et arrive sur cette page.
+
+---
+
+## Mettre à jour
+
+Quand une nouvelle version est disponible, refais les étapes 1 et 3.
+
+---
+
+Construit avec amour par Mose et Claude

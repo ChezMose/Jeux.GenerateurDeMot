@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bulle de parole avec des lignes de texte, dans la zone sûre centrale (66 dp) de l'icône adaptative. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bulle -->
+    <path android:fillColor="#4DB6AC" android:pathData="M36,30h36a10,10 0 0,1 10,10v20a10,10 0 0,1 -10,10h-20l-12,10v-10h-4a10,10 0 0,1 -10,-10v-20a10,10 0 0,1 10,-10z" />
+    <!-- Lignes du mot -->
+    <path android:fillColor="#FFFFFF" android:pathData="M38,42h32a3,3 0 0,1 0,6h-32a3,3 0 0,1 0,-6z" />
+    <path android:fillColor="#E0F2F1" android:pathData="M38,53h20a3,3 0 0,1 0,6h-20a3,3 0 0,1 0,-6z" />
+</vector>

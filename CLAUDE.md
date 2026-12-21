@@ -1,0 +1,44 @@
+# Générateur de mot
+
+App Android perso : tire un mot français au hasard et le lit à voix haute, pour les jeux où il faut faire deviner, mimer ou dessiner un mot.
+
+- Stack : Kotlin, Jetpack Compose, Material 3 (thème sombre). Interface en français.
+- Package : `io.github.chezmose.generateurdemot`.
+- Projets frères : Buzzer et MySecretSanta (même stack, même chaîne de compilation et de signature).
+
+## Comportement
+
+- Écran principal : barre du haut avec **Options** et **Partager**, le mot tiré au centre (sa nature et sa catégorie en dessous), et en bas **Réécouter** et **Nouveau mot**. Toucher le mot le relit.
+- Tirage sans répétition ([WordPicker.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/WordPicker.kt)) : chaque mot sort une fois avant qu'un mot ne revienne. Changer d'options repart d'une pioche neuve.
+- Écran Options ([OptionsScreen.kt](app/src/main/java/io/github/chezmose/generateurdemot/ui/OptionsScreen.kt)) : afficher ou cacher le mot, âge maximum, fréquences, types, mots concrets seulement, écarter les mots grossiers, catégories. Appliqué et mémorisé tout de suite (`FilterSettings`).
+- Options par défaut ([WordFilter.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/WordFilter.kt)) : très courant + courant, 12 ans et moins, toutes les catégories sauf « Familier et grossier », mots grossiers écartés. Les catégories sont mémorisées en négatif (celles qu'on exclut) : une nouvelle catégorie du dictionnaire est incluse d'office. Les noms des constantes des enums `Frequency` et `WordType` sont mémorisés : ne pas les renommer.
+- Écran Partager : QR code (zxing, dessiné hors ligne) vers la page du dépôt, dont le README explique l'installation. Même écran que Buzzer.
+- Pas d'accès Internet. Aucune autorisation.
+
+## Voix
+
+- Synthèse vocale du téléphone, `android.speech.tts.TextToSpeech` ([Speaker.kt](app/src/main/java/io/github/chezmose/generateurdemot/speech/Speaker.kt)), en `Locale.FRANCE`, vitesse 0,9. Synthèse à la volée sur le téléphone : aucun fichier audio par mot.
+- Le manifeste déclare la requête `android.intent.action.TTS_SERVICE` : sans elle, Android 11+ cache le moteur à l'app.
+- Voix française absente : bandeau avec un bouton qui ouvre l'installation des voix. La voix est revérifiée à chaque retour dans l'app (`onResume`).
+
+## Liste de mots
+
+- Source : `mots.md` de [ChezMose/Jeux.Dictionnaire](https://github.com/ChezMose/Jeux.Dictionnaire), tableau Markdown (Mot | Type | Âge min | Catégorie | Concret | Fréquence | Curation).
+- Elle n'est **pas versionnée ici** : GitHub Actions la télécharge dans `app/src/main/assets/mots.md` avant chaque compilation. Pour embarquer une liste mise à jour, relancer le workflow (`workflow_dispatch`).
+- Lecture : [Dictionary.kt](app/src/main/java/io/github/chezmose/generateurdemot/data/Dictionary.kt), testée sur un extrait et sur la vraie liste (`DictionaryTest.realDictionaryIsReadable`). Les lignes illisibles sont ignorées sans planter.
+
+## Compilation
+
+Aucun outil Android ni Java sur le poste : **toute compilation passe par GitHub Actions** ([.github/workflows/build.yml](.github/workflows/build.yml)).
+
+- Chaque push sur `main` télécharge la liste de mots, lance les tests unitaires (`app/src/test`), puis compile l'APK release signé et le publie dans la release `dev` :
+  `https://github.com/ChezMose/Jeux.GenerateurDeMot/releases/download/dev/GenerateurDeMot.apk`
+- Sans les secrets de signature, le workflow compile et teste quand même, mais ne publie rien.
+- Vérifier un build : `gh run list --limit 3`, puis `gh run view <id> --log-failed` en cas d'échec.
+- Gradle est fourni par `gradle/actions/setup-gradle` (version fixée dans le workflow), sans wrapper dans le dépôt.
+
+## Signature
+
+- Clé PKCS12, même mot de passe pour le store et la clé. Secrets GitHub : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, et `KEY_ALIAS` (facultatif, « buzzer » par défaut pour pouvoir réutiliser la clé de Buzzer).
+- Le dépôt est **public** : ne jamais y versionner la clé ni son mot de passe.
+- Changer de clé empêche la mise à jour de l'app installée : il faudrait la désinstaller.

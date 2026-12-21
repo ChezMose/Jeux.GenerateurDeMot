@@ -1,0 +1,23 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+captures/
+
+# Windows
+*.lnk
+Thumbs.db
+
+# Clés de signature : ne jamais les versionner (dépôt public)
+*.keystore
+*.jks
+*.p12
+*.pfx
+
+# Liste de mots : téléchargée depuis ChezMose/Jeux.Dictionnaire au moment de la compilation
+app/src/main/assets/mots.md
