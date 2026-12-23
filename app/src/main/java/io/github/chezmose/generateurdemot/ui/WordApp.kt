@@ -122,6 +122,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
             delay(next - SystemClock.elapsedRealtime())
         }
         timeLeft = 0
+        if (SystemClock.elapsedRealtime() < end + 1_000) beeper.alarm()
     }
 
     /** Donne le mot : trois bips si demandé, puis la lecture, puis le timer une fois la lecture finie. */
