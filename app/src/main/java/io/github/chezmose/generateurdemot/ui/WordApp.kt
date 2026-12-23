@@ -77,10 +77,11 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
     var filter by remember { mutableStateOf(settings.filter) }
+    var speakWord by remember { mutableStateOf(settings.speakWord) }
     var showWord by remember { mutableStateOf(settings.showWord) }
     var countdownEnabled by remember { mutableStateOf(settings.countdown) }
     var current by remember { mutableStateOf<Word?>(null) }
-    // Compte à rebours en cours (3, 2, 1), null sinon. Le mot reste caché tant qu'il n'est pas lu.
+    // Compte à rebours en cours (3, 2, 1), null sinon. Le mot reste caché jusqu'à la fin.
     var countdown by remember { mutableStateOf<Int?>(null) }
     var countdownJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -106,7 +107,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
         speaker.stop()
         current = word
         if (!countdownEnabled) {
-            speaker.speak(word.text)
+            if (speakWord) speaker.speak(word.text)
             return
         }
         // Trois bips à une seconde d'intervalle, puis le mot : celui qui a appuyé a le temps de prendre son stylo.
@@ -117,7 +118,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
                 delay(1_000)
             }
             countdown = null
-            speaker.speak(word.text)
+            if (speakWord) speaker.speak(word.text)
         }
     }
 
@@ -135,6 +136,11 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
                     filter = it
                     settings.filter = it
                 },
+                speakWord = speakWord,
+                onSpeakWordChange = {
+                    speakWord = it
+                    settings.speakWord = it
+                },
                 showWord = showWord,
                 onShowWordChange = {
                     showWord = it
@@ -151,6 +157,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
         Screen.MAIN -> MainScreen(
             word = current,
             countdown = countdown,
+            speakWord = speakWord,
             showWord = showWord,
             loading = words == null,
             dictionaryMissing = words?.isEmpty() == true,

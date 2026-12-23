@@ -3,7 +3,7 @@ package io.github.chezmose.generateurdemot.data
 import android.content.Context
 import androidx.core.content.edit
 
-/** Options de tirage, mémorisées sur le téléphone d'une partie à l'autre. */
+/** Options de tirage et de jeu, mémorisées sur le téléphone d'une partie à l'autre. */
 class FilterSettings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -37,12 +37,17 @@ class FilterSettings(context: Context) {
             putBoolean(KEY_ALLOW_HOMOPHONES, value.allowHomophones)
         }
 
+    /** Prononcer le mot à voix haute, ou seulement l'afficher. */
+    var speakWord: Boolean
+        get() = prefs.getBoolean(KEY_SPEAK_WORD, true)
+        set(value) = prefs.edit { putBoolean(KEY_SPEAK_WORD, value) }
+
     /** Afficher le mot à l'écran, ou seulement l'entendre. */
     var showWord: Boolean
         get() = prefs.getBoolean(KEY_SHOW_WORD, true)
         set(value) = prefs.edit { putBoolean(KEY_SHOW_WORD, value) }
 
-    /** Trois bips avant de lire le mot, pour laisser à celui qui a appuyé le temps de se préparer. */
+    /** Trois bips avant de donner le mot, pour laisser à celui qui a appuyé le temps de se préparer. */
     var countdown: Boolean
         get() = prefs.getBoolean(KEY_COUNTDOWN, false)
         set(value) = prefs.edit { putBoolean(KEY_COUNTDOWN, value) }
@@ -55,6 +60,7 @@ class FilterSettings(context: Context) {
         const val KEY_CONCRETE_ONLY = "concrete_only"
         const val KEY_EXCLUDE_COARSE = "exclude_coarse"
         const val KEY_ALLOW_HOMOPHONES = "allow_homophones"
+        const val KEY_SPEAK_WORD = "speak_word"
         const val KEY_SHOW_WORD = "show_word"
         const val KEY_COUNTDOWN = "countdown"
     }

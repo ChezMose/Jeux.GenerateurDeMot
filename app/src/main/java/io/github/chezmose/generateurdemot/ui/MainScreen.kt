@@ -46,14 +46,15 @@ import io.github.chezmose.generateurdemot.speech.Speaker
 
 /**
  * Écran principal : le mot tiré, lu à voix haute, et le bouton « Nouveau mot ».
- * Toucher le mot (ou « Réécouter ») le relit. Avec l'option Délai, un compte à rebours (3, 2, 1) précède
- * la lecture et le mot reste caché jusque-là.
+ * Toucher le mot (ou « Réécouter ») le relit, sauf si l'option « Prononcer le mot » est désactivée : le mot
+ * n'est alors jamais lu. Avec l'option Délai, un compte à rebours (3, 2, 1) précède le mot, caché jusque-là.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     word: Word?,
     countdown: Int?,
+    speakWord: Boolean,
     showWord: Boolean,
     loading: Boolean,
     dictionaryMissing: Boolean,
@@ -91,7 +92,7 @@ fun MainScreen(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            VoiceWarning(speakerState, onInstallVoice)
+            if (speakWord) VoiceWarning(speakerState, onInstallVoice)
 
             Box(
                 modifier = Modifier
@@ -105,7 +106,7 @@ fun MainScreen(
                     poolSize == 0 -> Message("Aucun mot ne correspond aux options.\nÉlargis-les dans « Options ».")
                     countdown != null -> Countdown(countdown)
                     word == null -> Message("Touche « Nouveau mot » pour tirer un mot au hasard.")
-                    else -> WordCard(word, showWord, onRepeat)
+                    else -> WordCard(word, speakWord, showWord, onRepeat)
                 }
             }
 
@@ -114,14 +115,16 @@ fun MainScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(
-                    onClick = onRepeat,
-                    enabled = word != null && countdown == null && speakerState == Speaker.State.READY,
-                    modifier = Modifier.height(72.dp),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Réécouter")
+                if (speakWord) {
+                    OutlinedButton(
+                        onClick = onRepeat,
+                        enabled = word != null && countdown == null && speakerState == Speaker.State.READY,
+                        modifier = Modifier.height(72.dp),
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Réécouter")
+                    }
                 }
                 Button(
                     onClick = onNext,
@@ -174,11 +177,11 @@ private fun wordFontSize(text: String) = when {
 }
 
 @Composable
-private fun WordCard(word: Word, showWord: Boolean, onRepeat: () -> Unit) {
+private fun WordCard(word: Word, speakWord: Boolean, showWord: Boolean, onRepeat: () -> Unit) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClickLabel = "Réécouter", onClick = onRepeat)
+            .clickable(enabled = speakWord, onClickLabel = "Réécouter", onClick = onRepeat)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -201,9 +204,14 @@ private fun WordCard(word: Word, showWord: Boolean, onRepeat: () -> Unit) {
             Text("• • •", fontSize = 56.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             Text(
-                "Mot caché : touche pour le réécouter",
+                if (speakWord) {
+                    "Mot caché : touche pour le réécouter"
+                } else {
+                    "Le mot n'est ni affiché ni prononcé.\nActive l'un des deux dans « Options », page « Jeu »."
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -243,6 +251,7 @@ private fun MainScreenPreview() {
         MainScreen(
             word = Word("arc-en-ciel", WordType.NOM, 4, "Nature et paysages", true, Frequency.COURANT),
             countdown = null,
+            speakWord = true,
             showWord = true,
             loading = false,
             dictionaryMissing = false,
