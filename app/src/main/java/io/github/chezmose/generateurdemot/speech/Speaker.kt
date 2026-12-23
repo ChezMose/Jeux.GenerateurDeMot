@@ -3,9 +3,13 @@ package io.github.chezmose.generateurdemot.speech
 import android.content.Context
 import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Lecture à voix haute avec le moteur de synthèse vocale du téléphone (en général « Services vocaux Google »).
@@ -29,6 +33,10 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
 
     private var initialized = false
 
+    /** Lectures dont on attend la fin, par identifiant. Le moteur prévient depuis un autre thread. */
+    private val pending = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+    private var lastId = 0
+
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext, this)
 
     override fun onInit(status: Int) {
@@ -42,6 +50,20 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build(),
+        )
+        tts.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+
+                override fun onDone(utteranceId: String?) = finished(utteranceId)
+
+                @Deprecated("Remplacé par onError(utteranceId, errorCode)")
+                override fun onError(utteranceId: String?) = finished(utteranceId)
+
+                override fun onError(utteranceId: String?, errorCode: Int) = finished(utteranceId)
+
+                override fun onStop(utteranceId: String?, interrupted: Boolean) = finished(utteranceId)
+            },
         )
         // Un peu plus lent que la normale : un mot isolé doit être bien compris du premier coup.
         tts.setSpeechRate(0.9f)
@@ -63,11 +85,35 @@ class Speaker(context: Context) : TextToSpeech.OnInitListener {
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "mot")
     }
 
+    /** Lit le texte et attend la fin de la lecture. Rend la main tout de suite si la voix est indisponible. */
+    suspend fun speakAndWait(text: String) {
+        if (_state.value != State.READY) return
+        val id = "mot-${++lastId}"
+        val done = CompletableDeferred<Unit>()
+        pending[id] = done
+        try {
+            if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS) {
+                // Limite de sécurité, si le moteur ne signale jamais la fin.
+                withTimeoutOrNull(MAX_SPEECH_MS) { done.await() }
+            }
+        } finally {
+            pending.remove(id)
+        }
+    }
+
+    private fun finished(id: String?) {
+        if (id != null) pending[id]?.complete(Unit)
+    }
+
     fun stop() {
         tts.stop()
     }
 
     fun shutdown() {
         tts.shutdown()
+    }
+
+    private companion object {
+        const val MAX_SPEECH_MS = 10_000L
     }
 }

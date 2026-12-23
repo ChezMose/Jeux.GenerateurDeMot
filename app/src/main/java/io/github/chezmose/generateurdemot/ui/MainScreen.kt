@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chezmose.generateurdemot.data.Frequency
+import io.github.chezmose.generateurdemot.data.RoundTimer
 import io.github.chezmose.generateurdemot.data.Word
 import io.github.chezmose.generateurdemot.data.WordType
 import io.github.chezmose.generateurdemot.speech.Speaker
@@ -48,12 +49,14 @@ import io.github.chezmose.generateurdemot.speech.Speaker
  * Écran principal : le mot tiré, lu à voix haute, et le bouton « Nouveau mot ».
  * Toucher le mot (ou « Réécouter ») le relit, sauf si l'option « Prononcer le mot » est désactivée : le mot
  * n'est alors jamais lu. Avec l'option Délai, un compte à rebours (3, 2, 1) précède le mot, caché jusque-là.
+ * Avec l'option Timer, le temps restant s'affiche au-dessus du mot une fois celui-ci lu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     word: Word?,
     countdown: Int?,
+    timeLeft: Int?,
     speakWord: Boolean,
     showWord: Boolean,
     loading: Boolean,
@@ -62,6 +65,7 @@ fun MainScreen(
     speakerState: Speaker.State,
     onNext: () -> Unit,
     onRepeat: () -> Unit,
+    onStopTimer: () -> Unit,
     onInstallVoice: () -> Unit,
     onOptions: () -> Unit,
     onShare: () -> Unit,
@@ -93,6 +97,7 @@ fun MainScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (speakWord) VoiceWarning(speakerState, onInstallVoice)
+            if (timeLeft != null) TimeLeft(timeLeft, onStopTimer)
 
             Box(
                 modifier = Modifier
@@ -165,6 +170,22 @@ private fun Countdown(value: Int) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** Temps restant au timer, avec un bouton pour l'arrêter quand le mot est trouvé avant la fin. */
+@Composable
+private fun TimeLeft(seconds: Int, onStop: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            if (seconds > 0) RoundTimer.format(seconds) else "Temps écoulé !",
+            fontSize = if (seconds > 0) 64.sp else 36.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (seconds > 10) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+        )
+        if (seconds > 0) {
+            TextButton(onClick = onStop) { Text("Arrêter le timer") }
+        }
     }
 }
 
@@ -251,6 +272,7 @@ private fun MainScreenPreview() {
         MainScreen(
             word = Word("arc-en-ciel", WordType.NOM, 4, "Nature et paysages", true, Frequency.COURANT),
             countdown = null,
+            timeLeft = 42,
             speakWord = true,
             showWord = true,
             loading = false,
@@ -259,6 +281,7 @@ private fun MainScreenPreview() {
             speakerState = Speaker.State.READY,
             onNext = {},
             onRepeat = {},
+            onStopTimer = {},
             onInstallVoice = {},
             onOptions = {},
             onShare = {},

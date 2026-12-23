@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,11 +39,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.chezmose.generateurdemot.data.Ages
 import io.github.chezmose.generateurdemot.data.Dictionary
 import io.github.chezmose.generateurdemot.data.Frequency
+import io.github.chezmose.generateurdemot.data.RoundTimer
 import io.github.chezmose.generateurdemot.data.Word
 import io.github.chezmose.generateurdemot.data.WordFilter
 import io.github.chezmose.generateurdemot.data.WordType
@@ -68,6 +73,10 @@ fun OptionsScreen(
     onShowWordChange: (Boolean) -> Unit,
     countdownEnabled: Boolean,
     onCountdownChange: (Boolean) -> Unit,
+    timerEnabled: Boolean,
+    onTimerChange: (Boolean) -> Unit,
+    timerSeconds: Int,
+    onTimerSecondsChange: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
     val pagerState = rememberPagerState { OptionsPage.entries.size }
@@ -120,6 +129,10 @@ fun OptionsScreen(
                         onShowWordChange = onShowWordChange,
                         countdownEnabled = countdownEnabled,
                         onCountdownChange = onCountdownChange,
+                        timerEnabled = timerEnabled,
+                        onTimerChange = onTimerChange,
+                        timerSeconds = timerSeconds,
+                        onTimerSecondsChange = onTimerSecondsChange,
                     )
                 }
             }
@@ -136,6 +149,10 @@ private fun GamePage(
     onShowWordChange: (Boolean) -> Unit,
     countdownEnabled: Boolean,
     onCountdownChange: (Boolean) -> Unit,
+    timerEnabled: Boolean,
+    onTimerChange: (Boolean) -> Unit,
+    timerSeconds: Int,
+    onTimerSecondsChange: (Int) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -164,6 +181,18 @@ private fun GamePage(
                 checked = countdownEnabled,
                 onCheckedChange = onCountdownChange,
             )
+        }
+        item {
+            SwitchRow(
+                title = "Timer",
+                subtitle = "Démarre une fois le mot prononcé. Un bip à 10 secondes de la fin, puis un par seconde " +
+                    "sur les 5 dernières.",
+                checked = timerEnabled,
+                onCheckedChange = onTimerChange,
+            )
+        }
+        if (timerEnabled) {
+            item { DurationRow(timerSeconds, onTimerSecondsChange) }
         }
     }
 }
@@ -321,6 +350,39 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, onCheck
     }
 }
 
+/** Durée du timer, réglée avec les boutons − et +. */
+@Composable
+private fun DurationRow(seconds: Int, onChange: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Durée du timer", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        FilledTonalIconButton(
+            onClick = { onChange(RoundTimer.shorter(seconds)) },
+            enabled = seconds > RoundTimer.MIN,
+            modifier = Modifier.semantics { contentDescription = "Raccourcir" },
+        ) {
+            Text("−", style = MaterialTheme.typography.titleLarge)
+        }
+        Text(
+            RoundTimer.format(seconds),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(80.dp),
+        )
+        FilledTonalIconButton(
+            onClick = { onChange(RoundTimer.longer(seconds)) },
+            enabled = seconds < RoundTimer.MAX,
+            modifier = Modifier.semantics { contentDescription = "Allonger" },
+        ) {
+            Text("+", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun OptionsScreenPreview() {
@@ -335,6 +397,10 @@ private fun OptionsScreenPreview() {
             onShowWordChange = {},
             countdownEnabled = false,
             onCountdownChange = {},
+            timerEnabled = true,
+            onTimerChange = {},
+            timerSeconds = RoundTimer.DEFAULT,
+            onTimerSecondsChange = {},
             onBack = {},
         )
     }

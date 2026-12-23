@@ -3,11 +3,13 @@ package io.github.chezmose.generateurdemot.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,8 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import io.github.chezmose.generateurdemot.data.Dictionary
 import io.github.chezmose.generateurdemot.data.FilterSettings
+import io.github.chezmose.generateurdemot.data.RoundTimer
 import io.github.chezmose.generateurdemot.data.Word
 import io.github.chezmose.generateurdemot.data.WordPicker
 import io.github.chezmose.generateurdemot.speech.Beeper
@@ -80,10 +84,15 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     var speakWord by remember { mutableStateOf(settings.speakWord) }
     var showWord by remember { mutableStateOf(settings.showWord) }
     var countdownEnabled by remember { mutableStateOf(settings.countdown) }
+    var timerEnabled by remember { mutableStateOf(settings.timer) }
+    var timerSeconds by remember { mutableStateOf(settings.timerSeconds) }
     var current by remember { mutableStateOf<Word?>(null) }
     // Compte à rebours en cours (3, 2, 1), null sinon. Le mot reste caché jusqu'à la fin.
     var countdown by remember { mutableStateOf<Int?>(null) }
-    var countdownJob by remember { mutableStateOf<Job?>(null) }
+    // Secondes restantes au timer, 0 quand le temps est écoulé, null sans timer.
+    var timeLeft by remember { mutableStateOf<Int?>(null) }
+    // Manche en cours : compte à rebours, lecture du mot, puis timer.
+    var roundJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     val picker = remember { WordPicker() }
     val speakerState by speaker.state.collectAsState()
@@ -93,33 +102,66 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     }
     val pool = remember(words, filter) { filter.select(words.orEmpty()) }
 
-    fun cancelCountdown() {
+    fun cancelRound() {
         // Remis à zéro ici, et non dans la coroutine annulée : elle se termine plus tard et effacerait
-        // le compte à rebours suivant.
-        countdownJob?.cancel()
-        countdownJob = null
+        // l'affichage de la manche suivante.
+        roundJob?.cancel()
+        roundJob = null
         countdown = null
+        timeLeft = null
+    }
+
+    suspend fun runTimer(seconds: Int) {
+        val end = SystemClock.elapsedRealtime() + seconds * 1_000L
+        for (left in seconds downTo 1) {
+            // Calé sur l'horloge : les retards ne s'accumulent pas d'une seconde à l'autre.
+            val next = end - (left - 1) * 1_000L
+            timeLeft = left
+            // Pas de rafale de bips en retard si l'app a été mise en pause par le téléphone.
+            if (RoundTimer.beepsAt(left) && SystemClock.elapsedRealtime() < next) beeper.beep()
+            delay(next - SystemClock.elapsedRealtime())
+        }
+        timeLeft = 0
+    }
+
+    /** Donne le mot : trois bips si demandé, puis la lecture, puis le timer une fois la lecture finie. */
+    fun startRound(word: Word, withCountdown: Boolean) {
+        cancelRound()
+        speaker.stop()
+        roundJob = scope.launch {
+            if (withCountdown) {
+                // À une seconde d'intervalle : celui qui a appuyé a le temps de prendre son stylo.
+                for (n in COUNTDOWN_FROM downTo 1) {
+                    countdown = n
+                    beeper.beep()
+                    delay(1_000)
+                }
+                countdown = null
+            }
+            if (speakWord) speaker.speakAndWait(word.text)
+            if (timerEnabled) runTimer(timerSeconds)
+        }
     }
 
     fun drawWord() {
         val word = picker.next(pool) ?: return
-        cancelCountdown()
-        speaker.stop()
         current = word
-        if (!countdownEnabled) {
-            if (speakWord) speaker.speak(word.text)
-            return
-        }
-        // Trois bips à une seconde d'intervalle, puis le mot : celui qui a appuyé a le temps de prendre son stylo.
-        countdownJob = scope.launch {
-            for (n in COUNTDOWN_FROM downTo 1) {
-                countdown = n
-                beeper.beep()
-                delay(1_000)
-            }
-            countdown = null
-            if (speakWord) speaker.speak(word.text)
-        }
+        startRound(word, withCountdown = countdownEnabled)
+    }
+
+    fun repeatWord() {
+        val word = current ?: return
+        // Réécouter coupe la première lecture : on la reprend, pour que le timer attende bien la fin.
+        val timerPending = timerEnabled && timeLeft == null && roundJob?.isActive == true
+        if (timerPending) startRound(word, withCountdown = false) else speaker.speak(word.text)
+    }
+
+    // L'écran ne doit pas se mettre en veille pendant que le timer tourne.
+    val timerRunning = (timeLeft ?: 0) > 0
+    val view = LocalView.current
+    DisposableEffect(view, timerRunning) {
+        view.keepScreenOn = timerRunning
+        onDispose { view.keepScreenOn = false }
     }
 
     when (screen) {
@@ -151,12 +193,23 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
                     countdownEnabled = it
                     settings.countdown = it
                 },
+                timerEnabled = timerEnabled,
+                onTimerChange = {
+                    timerEnabled = it
+                    settings.timer = it
+                },
+                timerSeconds = timerSeconds,
+                onTimerSecondsChange = {
+                    timerSeconds = it
+                    settings.timerSeconds = it
+                },
                 onBack = { screen = Screen.MAIN },
             )
         }
         Screen.MAIN -> MainScreen(
             word = current,
             countdown = countdown,
+            timeLeft = timeLeft,
             speakWord = speakWord,
             showWord = showWord,
             loading = words == null,
@@ -164,14 +217,15 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
             poolSize = pool.size,
             speakerState = speakerState,
             onNext = { drawWord() },
-            onRepeat = { current?.let { speaker.speak(it.text) } },
+            onRepeat = { repeatWord() },
+            onStopTimer = { cancelRound() },
             onInstallVoice = { openVoiceSettings(context) },
             onOptions = {
-                cancelCountdown()
+                cancelRound()
                 screen = Screen.OPTIONS
             },
             onShare = {
-                cancelCountdown()
+                cancelRound()
                 screen = Screen.SHARE
             },
         )

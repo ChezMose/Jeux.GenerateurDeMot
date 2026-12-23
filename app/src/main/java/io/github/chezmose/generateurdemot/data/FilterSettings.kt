@@ -52,6 +52,16 @@ class FilterSettings(context: Context) {
         get() = prefs.getBoolean(KEY_COUNTDOWN, false)
         set(value) = prefs.edit { putBoolean(KEY_COUNTDOWN, value) }
 
+    /** Timer lancé une fois le mot donné. */
+    var timer: Boolean
+        get() = prefs.getBoolean(KEY_TIMER, false)
+        set(value) = prefs.edit { putBoolean(KEY_TIMER, value) }
+
+    /** Durée du timer, en secondes. */
+    var timerSeconds: Int
+        get() = prefs.getInt(KEY_TIMER_SECONDS, RoundTimer.DEFAULT)
+        set(value) = prefs.edit { putInt(KEY_TIMER_SECONDS, value) }
+
     private companion object {
         const val KEY_MAX_AGE = "max_age"
         const val KEY_FREQUENCIES = "frequencies"
@@ -63,5 +73,7 @@ class FilterSettings(context: Context) {
         const val KEY_SPEAK_WORD = "speak_word"
         const val KEY_SHOW_WORD = "show_word"
         const val KEY_COUNTDOWN = "countdown"
+        const val KEY_TIMER = "timer"
+        const val KEY_TIMER_SECONDS = "timer_seconds"
     }
 }
