@@ -106,6 +106,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
         // Remis à zéro ici, et non dans la coroutine annulée : elle se termine plus tard et effacerait
         // l'affichage de la manche suivante.
         roundJob?.cancel()
+        beeper.stopChime()
         roundJob = null
         countdown = null
         timeLeft = null
@@ -122,7 +123,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
             delay(next - SystemClock.elapsedRealtime())
         }
         timeLeft = 0
-        if (SystemClock.elapsedRealtime() < end + 1_000) beeper.alarm()
+        if (SystemClock.elapsedRealtime() < end + 1_000) beeper.chime()
     }
 
     /** Donne le mot : trois bips si demandé, puis la lecture, puis le timer une fois la lecture finie. */

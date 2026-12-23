@@ -9,22 +9,31 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Bips de l'app : un bip sourd (compte à rebours, fin de timer qui approche) et un bip strident (temps
+ * Bips de l'app : un bip sourd (compte à rebours, fin de timer qui approche) et un carillon (temps
  * écoulé). Chaque son est calculé une fois puis rejoué : aucun fichier audio.
  */
 class Beeper {
     private val low = track(makeLowBeep())
-    private val shrill = track(makeShrillBeep())
+    private val chime = track(makeChime())
 
     /** Bip sourd : grave et court (220 Hz qui s'éteint vite). */
     fun beep() = play(low)
 
-    /** Bip strident : aigu et long, pour l'entendre sans regarder l'écran. */
-    fun alarm() = play(shrill)
+    /** Carillon de fin, dans l'esprit d'une annonce en gare. */
+    fun chime() = play(chime)
+
+    /** Coupe le carillon, pour qu'il ne couvre pas le mot suivant. */
+    fun stopChime() {
+        try {
+            chime.stop()
+        } catch (_: IllegalStateException) {
+            // Sortie audio indisponible : rien à couper.
+        }
+    }
 
     fun release() {
         low.release()
-        shrill.release()
+        chime.release()
     }
 
     private fun play(track: AudioTrack) {
@@ -73,14 +82,28 @@ class Beeper {
             (tone(220.0, t) + 0.25 * tone(440.0, t)) / 1.25 * envelope
         }
 
-        fun makeShrillBeep(): ShortArray {
-            val duration = 0.9
+        /**
+         * Trois notes de cloche qui descendent (la, fa dièse, ré) et se fondent l'une dans l'autre.
+         * Mélodie propre à l'app : ne pas la remplacer par un jingle de marque, le dépôt est public.
+         */
+        fun makeChime(): ShortArray {
+            val notes = listOf(880.0, 739.99, 587.33)
+            val spacing = 0.42
+            val duration = 2.4
             return samples(duration) { t ->
-                // Volume constant, avec 5 ms de montée et de descente (pas de clic). Les harmoniques impaires
-                // donnent le timbre perçant d'un réveil.
-                val envelope = min(1.0, min(t, duration - t) / 0.005)
-                (tone(2000.0, t) + 0.33 * tone(6000.0, t) + 0.2 * tone(10_000.0, t)) / 1.53 * envelope
+                val sum = notes.withIndex().sumOf { (index, frequency) -> bell(frequency, t - index * spacing) }
+                // Fondu sur les 200 dernières ms, pour ne pas couper la dernière note net.
+                sum / 1.5 * min(1.0, (duration - t) / 0.2)
             }
+        }
+
+        /** Note de cloche : attaque franche, longue extinction, les aigus s'éteignent en premier. */
+        fun bell(frequency: Double, t: Double): Double {
+            if (t < 0) return 0.0
+            val wave = tone(frequency, t) * exp(-t * 2.8) +
+                0.35 * tone(2 * frequency, t) * exp(-t * 4.5) +
+                0.15 * tone(4 * frequency, t) * exp(-t * 9)
+            return wave / 1.5 * min(1.0, t / 0.005)
         }
     }
 }

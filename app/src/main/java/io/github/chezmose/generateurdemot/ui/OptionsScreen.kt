@@ -186,7 +186,7 @@ private fun GamePage(
             SwitchRow(
                 title = "Timer",
                 subtitle = "Démarre une fois le mot prononcé. Un bip à 10 secondes de la fin, puis un par seconde " +
-                    "sur les 5 dernières, et un bip strident à la fin.",
+                    "sur les 5 dernières, et un carillon à la fin.",
                 checked = timerEnabled,
                 onCheckedChange = onTimerChange,
             )

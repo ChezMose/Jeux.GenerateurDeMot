@@ -66,7 +66,7 @@ Les options sont sur deux pages. Passe de l'une à l'autre avec les onglets ou e
 - **Prononcer le mot** : désactive-le pour que l'app ne lise pas le mot, et que seul celui qui regarde l'écran connaisse le mot. Activé par défaut.
 - **Afficher le mot** : désactive-le pour seulement entendre le mot. Activé par défaut.
 - **Délai** : trois bips graves avant le mot, pour que celui qui appuie ait le temps de prendre son stylo dans les jeux de rapidité. Désactivé par défaut.
-- **Timer** : un temps limité qui démarre une fois le mot prononcé. Un bip sourd quand il reste 10 secondes, puis un par seconde sur les 5 dernières, et un bip strident quand le temps est écoulé. Règle la durée de 10 secondes à 10 minutes (1 minute par défaut). Désactivé par défaut.
+- **Timer** : un temps limité qui démarre une fois le mot prononcé. Un bip sourd quand il reste 10 secondes, puis un par seconde sur les 5 dernières, et un carillon de gare quand le temps est écoulé. Règle la durée de 10 secondes à 10 minutes (1 minute par défaut). Désactivé par défaut.
 
 Un mot ne revient pas tant que tous les autres n'ont pas été tirés. Tes options sont mémorisées.
 
