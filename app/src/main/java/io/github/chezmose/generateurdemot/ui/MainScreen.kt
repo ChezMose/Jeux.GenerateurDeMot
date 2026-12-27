@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -39,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,6 +79,19 @@ fun MainScreen(
     onOptions: () -> Unit,
     onShare: () -> Unit,
 ) {
+    var askingBan by remember(word) { mutableStateOf(false) }
+    if (askingBan && word != null) {
+        BanDialog(
+            word = word,
+            showWord = showWord,
+            onConfirm = {
+                askingBan = false
+                onBan()
+            },
+            onDismiss = { askingBan = false },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -117,39 +133,42 @@ fun MainScreen(
                     poolSize == 0 -> Message("Aucun mot ne correspond aux options.\nÉlargis-les dans « Options ».")
                     countdown != null -> Countdown(countdown)
                     word == null -> Message("Touche « Nouveau mot » pour tirer un mot au hasard.")
-                    else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        WordCard(word, speakWord, showWord, onRepeat)
-                        Spacer(Modifier.height(16.dp))
-                        BanButton(word, showWord, onBan)
-                    }
+                    else -> WordCard(word, speakWord, showWord, onRepeat)
                 }
             }
 
+            // Actions secondaires, sur le mot affiché.
+            val wordGiven = word != null && countdown == null
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (speakWord) {
-                    OutlinedButton(
+                    SecondaryButton(
+                        text = "Réécouter",
+                        icon = Icons.Filled.PlayArrow,
+                        enabled = wordGiven && speakerState == Speaker.State.READY,
                         onClick = onRepeat,
-                        enabled = word != null && countdown == null && speakerState == Speaker.State.READY,
-                        modifier = Modifier.height(72.dp),
-                    ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Réécouter")
-                    }
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                Button(
-                    onClick = onNext,
-                    enabled = poolSize > 0,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(72.dp),
-                ) {
-                    Text("Nouveau mot", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                }
+                SecondaryButton(
+                    text = "Bannir ce mot",
+                    icon = Icons.Filled.Close,
+                    enabled = wordGiven,
+                    onClick = { askingBan = true },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onNext,
+                enabled = poolSize > 0,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(72.dp),
+            ) {
+                Text("Nouveau mot", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -248,29 +267,39 @@ private fun WordCard(word: Word, speakWord: Boolean, showWord: Boolean, onRepeat
     }
 }
 
-/** Bannit le mot après confirmation. Un mot caché n'est pas révélé par la question. */
+/** Bouton d'action secondaire, plus discret que « Nouveau mot ». */
 @Composable
-private fun BanButton(word: Word, showWord: Boolean, onBan: () -> Unit) {
-    var asking by remember(word) { mutableStateOf(false) }
-    TextButton(onClick = { asking = true }) {
-        Text("Bannir ce mot", color = MaterialTheme.colorScheme.error)
+private fun SecondaryButton(
+    text: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = modifier.height(56.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, maxLines = 1)
     }
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(if (showWord) "Bannir « ${word.text} » ?" else "Bannir ce mot ?") },
-            text = { Text("Il ne sortira plus jamais. Tu peux le rétablir dans « Partager », puis « Voir la liste ».") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        asking = false
-                        onBan()
-                    },
-                ) { Text("Bannir", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { asking = false }) { Text("Annuler") } },
-        )
-    }
+}
+
+/** Demande confirmation avant de bannir. Un mot caché n'est pas révélé par la question. */
+@Composable
+private fun BanDialog(word: Word, showWord: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (showWord) "Bannir « ${word.text} » ?" else "Bannir ce mot ?") },
+        text = { Text("Il ne sortira plus jamais. Tu peux le rétablir dans « Partager », puis « Voir la liste ».") },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text("Bannir", color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+    )
 }
 
 /** Prévient quand la voix ne peut pas parler, et propose d'installer la voix française. */

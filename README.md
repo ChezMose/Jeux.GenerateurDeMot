@@ -74,7 +74,7 @@ Un mot ne revient pas tant que tous les autres n'ont pas été tirés. Tes optio
 
 ## Bannir un mot
 
-Un mot ne te plaît pas ? Touche **Bannir ce mot** sous le mot, puis confirme : il ne sortira plus jamais. La liste est gardée sur ton téléphone.
+Un mot ne te plaît pas ? Touche **Bannir ce mot** en bas de l'écran, puis confirme : il ne sortira plus jamais. La liste est gardée sur ton téléphone.
 
 Dans **Partager**, tu peux :
 
