@@ -34,6 +34,17 @@ class WordPickerTest {
     }
 
     @Test
+    fun removingAWordKeepsTheRestOfThePile() {
+        val picker = WordPicker(Random(3))
+        val drawn = (1..5).map { picker.next(pool)!! }
+        picker.remove(drawn.last())
+        val smaller = pool - drawn.last()
+        // Les mots déjà sortis ne reviennent pas : seuls les 15 restants sont tirés.
+        val rest = (1..15).map { picker.next(smaller)!! }
+        assertEquals(pool.toSet() - drawn.toSet(), rest.toSet())
+    }
+
+    @Test
     fun changingThePoolStartsAFreshPile() {
         val picker = WordPicker(Random(1))
         picker.next(pool)

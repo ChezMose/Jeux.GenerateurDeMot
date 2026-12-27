@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,6 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +71,7 @@ fun MainScreen(
     onNext: () -> Unit,
     onRepeat: () -> Unit,
     onStopTimer: () -> Unit,
+    onBan: () -> Unit,
     onInstallVoice: () -> Unit,
     onOptions: () -> Unit,
     onShare: () -> Unit,
@@ -111,7 +117,11 @@ fun MainScreen(
                     poolSize == 0 -> Message("Aucun mot ne correspond aux options.\nÉlargis-les dans « Options ».")
                     countdown != null -> Countdown(countdown)
                     word == null -> Message("Touche « Nouveau mot » pour tirer un mot au hasard.")
-                    else -> WordCard(word, speakWord, showWord, onRepeat)
+                    else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        WordCard(word, speakWord, showWord, onRepeat)
+                        Spacer(Modifier.height(16.dp))
+                        BanButton(word, showWord, onBan)
+                    }
                 }
             }
 
@@ -238,6 +248,31 @@ private fun WordCard(word: Word, speakWord: Boolean, showWord: Boolean, onRepeat
     }
 }
 
+/** Bannit le mot après confirmation. Un mot caché n'est pas révélé par la question. */
+@Composable
+private fun BanButton(word: Word, showWord: Boolean, onBan: () -> Unit) {
+    var asking by remember(word) { mutableStateOf(false) }
+    TextButton(onClick = { asking = true }) {
+        Text("Bannir ce mot", color = MaterialTheme.colorScheme.error)
+    }
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(if (showWord) "Bannir « ${word.text} » ?" else "Bannir ce mot ?") },
+            text = { Text("Il ne sortira plus jamais. Tu peux le rétablir dans « Partager », puis « Voir la liste ».") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onBan()
+                    },
+                ) { Text("Bannir", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { asking = false }) { Text("Annuler") } },
+        )
+    }
+}
+
 /** Prévient quand la voix ne peut pas parler, et propose d'installer la voix française. */
 @Composable
 private fun VoiceWarning(state: Speaker.State, onInstallVoice: () -> Unit) {
@@ -282,6 +317,7 @@ private fun MainScreenPreview() {
             onNext = {},
             onRepeat = {},
             onStopTimer = {},
+            onBan = {},
             onInstallVoice = {},
             onOptions = {},
             onShare = {},

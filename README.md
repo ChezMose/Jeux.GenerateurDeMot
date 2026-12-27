@@ -72,6 +72,17 @@ Un mot ne revient pas tant que tous les autres n'ont pas été tirés. Tes optio
 
 ---
 
+## Bannir un mot
+
+Un mot ne te plaît pas ? Touche **Bannir ce mot** sous le mot, puis confirme : il ne sortira plus jamais. La liste est gardée sur ton téléphone.
+
+Dans **Partager**, tu peux :
+
+- **Envoyer les mots bannis** : GitHub s'ouvre avec la liste déjà remplie. Valide, et une demande de suppression est créée dans le dictionnaire. Il faut un compte GitHub.
+- **Voir la liste** : pour retrouver tes mots bannis et en rétablir un.
+
+---
+
 ## Partager l'app
 
 Dans l'app, touche **Partager** en haut de l'écran : un QR code s'affiche. Ton ami le scanne avec l'appareil photo de son téléphone et arrive sur cette page.

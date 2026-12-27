@@ -62,6 +62,17 @@ class FilterSettings(context: Context) {
         get() = prefs.getInt(KEY_TIMER_SECONDS, RoundTimer.DEFAULT)
         set(value) = prefs.edit { putInt(KEY_TIMER_SECONDS, value) }
 
+    /** Mots bannis par le joueur, gardés sur le téléphone. */
+    var banned: BannedWords
+        get() = BannedWords(
+            words = prefs.getStringSet(KEY_BANNED, null)?.toSet().orEmpty(),
+            sent = prefs.getStringSet(KEY_BANNED_SENT, null)?.toSet().orEmpty(),
+        )
+        set(value) = prefs.edit {
+            putStringSet(KEY_BANNED, value.words)
+            putStringSet(KEY_BANNED_SENT, value.sent)
+        }
+
     private companion object {
         const val KEY_MAX_AGE = "max_age"
         const val KEY_FREQUENCIES = "frequencies"
@@ -74,6 +85,8 @@ class FilterSettings(context: Context) {
         const val KEY_SHOW_WORD = "show_word"
         const val KEY_COUNTDOWN = "countdown"
         const val KEY_TIMER = "timer"
+        const val KEY_BANNED = "banned_words"
+        const val KEY_BANNED_SENT = "banned_words_sent"
         const val KEY_TIMER_SECONDS = "timer_seconds"
     }
 }

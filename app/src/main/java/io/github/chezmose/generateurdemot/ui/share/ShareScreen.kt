@@ -19,14 +19,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,10 +46,17 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.chezmose.generateurdemot.AppLinks
+import io.github.chezmose.generateurdemot.data.BanReport
+import io.github.chezmose.generateurdemot.data.BannedWords
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShareScreen(onBack: () -> Unit) {
+fun ShareScreen(
+    banned: BannedWords,
+    onSent: (List<String>) -> Unit,
+    onShowBanned: () -> Unit,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val openRepo = {
         try {
@@ -117,7 +133,75 @@ fun ShareScreen(onBack: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
             }
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(24.dp))
+            BannedSection(banned, onSent, onShowBanned)
         }
+    }
+}
+
+/** Envoi des mots bannis au dictionnaire, par une issue GitHub préremplie ouverte dans le navigateur. */
+@Composable
+private fun BannedSection(banned: BannedWords, onSent: (List<String>) -> Unit, onShowBanned: () -> Unit) {
+    val context = LocalContext.current
+    val pending = banned.pending
+    // Mots en cours d'envoi : l'app ne peut pas savoir si l'issue a été validée, elle le demande au retour.
+    var sending by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var noBrowser by remember { mutableStateOf(false) }
+
+    Text("Mots bannis", style = MaterialTheme.typography.titleLarge)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        when {
+            noBrowser -> "Aucun navigateur n'est installé : impossible d'envoyer la liste."
+            banned.words.isEmpty() -> "Aucun mot banni. Quand un mot sort, touche « Bannir ce mot » pour ne plus le voir."
+            pending.isEmpty() -> "${banned.words.size} mots bannis, tous envoyés."
+            else -> "${banned.words.size} mots bannis, dont ${pending.size} à envoyer. L'envoi propose de les retirer " +
+                "du dictionnaire. Il faut un compte GitHub."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(12.dp))
+    Button(
+        enabled = pending.isNotEmpty(),
+        onClick = {
+            val batch = BanReport.batch(pending)
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BanReport.url(batch))))
+                sending = ArrayList(batch)
+            } catch (_: ActivityNotFoundException) {
+                noBrowser = true
+            }
+        },
+    ) {
+        Text("Envoyer les mots bannis")
+    }
+    TextButton(onClick = onShowBanned, enabled = banned.words.isNotEmpty()) { Text("Voir la liste") }
+
+    sending?.let { batch ->
+        AlertDialog(
+            onDismissRequest = { sending = null },
+            title = { Text("As-tu validé l'envoi sur GitHub ?") },
+            text = {
+                val rest = pending.size - batch.size
+                Text(
+                    "Si oui, ces mots (${batch.size}) ne seront plus renvoyés la prochaine fois." +
+                        if (rest > 0) " La liste est longue : il en restera $rest à envoyer ensuite." else "",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onSent(batch)
+                        sending = null
+                    },
+                ) { Text("Oui, envoyé") }
+            },
+            dismissButton = { TextButton(onClick = { sending = null }) { Text("Non") } },
+        )
     }
 }
 
@@ -125,6 +209,6 @@ fun ShareScreen(onBack: () -> Unit) {
 @Composable
 private fun ShareScreenPreview() {
     MaterialTheme {
-        ShareScreen(onBack = {})
+        ShareScreen(banned = BannedWords(setOf("chat")), onSent = {}, onShowBanned = {}, onBack = {})
     }
 }

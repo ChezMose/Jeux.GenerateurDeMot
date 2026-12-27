@@ -25,6 +25,12 @@ class WordPicker(private val random: Random = Random.Default) {
         return pile.removeFirst().also { last = it }
     }
 
+    /** Retire un mot banni sans repartir d'une pioche neuve : les mots déjà sortis ne reviennent pas. */
+    fun remove(word: Word) {
+        source = source - word
+        pile.remove(word)
+    }
+
     /** Nombre de mots qui restent avant que la pioche ne soit remélangée. */
     val remaining: Int get() = pile.size
 }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import io.github.chezmose.generateurdemot.data.BannedWords
 import io.github.chezmose.generateurdemot.data.Dictionary
 import io.github.chezmose.generateurdemot.data.FilterSettings
 import io.github.chezmose.generateurdemot.data.RoundTimer
@@ -28,6 +29,7 @@ import io.github.chezmose.generateurdemot.data.Word
 import io.github.chezmose.generateurdemot.data.WordPicker
 import io.github.chezmose.generateurdemot.speech.Beeper
 import io.github.chezmose.generateurdemot.speech.Speaker
+import io.github.chezmose.generateurdemot.ui.share.BannedScreen
 import io.github.chezmose.generateurdemot.ui.share.ShareScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -49,7 +51,7 @@ fun WordTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = WordColors, content = content)
 }
 
-private enum class Screen { MAIN, OPTIONS, SHARE }
+private enum class Screen { MAIN, OPTIONS, SHARE, BANNED }
 
 private const val COUNTDOWN_FROM = 3
 
@@ -86,6 +88,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     var countdownEnabled by remember { mutableStateOf(settings.countdown) }
     var timerEnabled by remember { mutableStateOf(settings.timer) }
     var timerSeconds by remember { mutableStateOf(settings.timerSeconds) }
+    var banned by remember { mutableStateOf(settings.banned) }
     var current by remember { mutableStateOf<Word?>(null) }
     // Compte à rebours en cours (3, 2, 1), null sinon. Le mot reste caché jusqu'à la fin.
     var countdown by remember { mutableStateOf<Int?>(null) }
@@ -100,7 +103,13 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     val words by produceState<List<Word>?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { loadWords(context) }
     }
-    val pool = remember(words, filter) { filter.select(words.orEmpty()) }
+    val allowed = remember(words, banned) { banned.removeFrom(words.orEmpty()) }
+    val pool = remember(allowed, filter) { filter.select(allowed) }
+
+    fun updateBanned(value: BannedWords) {
+        banned = value
+        settings.banned = value
+    }
 
     fun cancelRound() {
         // Remis à zéro ici, et non dans la coroutine annulée : elle se termine plus tard et effacerait
@@ -158,6 +167,15 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
         if (timerPending) startRound(word, withCountdown = false) else speaker.speak(word.text)
     }
 
+    fun banWord() {
+        val word = current ?: return
+        cancelRound()
+        speaker.stop()
+        picker.remove(word)
+        current = null
+        updateBanned(banned.ban(word.text))
+    }
+
     // L'écran ne doit pas se mettre en veille pendant que le timer tourne.
     val timerRunning = (timeLeft ?: 0) > 0
     val view = LocalView.current
@@ -169,12 +187,25 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
     when (screen) {
         Screen.SHARE -> {
             BackHandler { screen = Screen.MAIN }
-            ShareScreen(onBack = { screen = Screen.MAIN })
+            ShareScreen(
+                banned = banned,
+                onSent = { updateBanned(banned.markSent(it)) },
+                onShowBanned = { screen = Screen.BANNED },
+                onBack = { screen = Screen.MAIN },
+            )
+        }
+        Screen.BANNED -> {
+            BackHandler { screen = Screen.SHARE }
+            BannedScreen(
+                banned = banned,
+                onRestore = { updateBanned(banned.restore(it)) },
+                onBack = { screen = Screen.SHARE },
+            )
         }
         Screen.OPTIONS -> {
             BackHandler { screen = Screen.MAIN }
             OptionsScreen(
-                words = words.orEmpty(),
+                words = allowed,
                 filter = filter,
                 onFilterChange = {
                     filter = it
@@ -221,6 +252,7 @@ fun WordApp(settings: FilterSettings, speaker: Speaker, beeper: Beeper) {
             onNext = { drawWord() },
             onRepeat = { repeatWord() },
             onStopTimer = { cancelRound() },
+            onBan = { banWord() },
             onInstallVoice = { openVoiceSettings(context) },
             onOptions = {
                 cancelRound()
